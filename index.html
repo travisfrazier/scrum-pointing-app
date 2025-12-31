@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Planning Poker</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <main id="app" aria-live="polite">
+    <section id="landing" aria-labelledby="landing-title">
+      <h1 id="landing-title" class="mono">Planning Poker</h1>
+      <p class="sub">Developer-friendly Scrum pointing. Create or join a session.</p>
+      <div class="landing-actions">
+        <button id="createSessionBtn" class="btn primary" aria-label="Create new session">Create Session</button>
+        <div class="join-box">
+          <label for="joinInput" class="mono">Join via Session URL or ID</label>
+          <input id="joinInput" type="text" placeholder="Paste link or enter ID" aria-label="Session URL or ID" />
+          <button id="joinGoBtn" class="btn" aria-label="Join session">Join</button>
+        </div>
+      </div>
+      <div id="landingMsg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+
+    <section id="sessionView" aria-labelledby="session-title" hidden>
+      <header class="session-header">
+        <h2 id="session-title" class="mono">Session <span id="sessionIdLabel"></span></h2>
+        <div class="share">
+          <span class="mono">Share:</span>
+          <input id="shareUrl" class="share-url" type="text" readonly aria-label="Shareable session URL" />
+          <button id="copyShareBtn" class="btn" aria-label="Copy session URL">Copy</button>
+        </div>
+      </header>
+
+      <div id="joinPanel" class="panel">
+        <label for="nameInput" class="mono">Your Name</label>
+        <input id="nameInput" type="text" placeholder="e.g. Ada" aria-label="Your name" />
+        <button id="joinBtn" class="btn primary" aria-label="Join this session">Join</button>
+        <div id="joinMsg" class="msg" role="alert" aria-live="polite"></div>
+      </div>
+
+      <div class="controls">
+        <div class="host-controls" aria-label="Host controls">
+          <button id="revealBtn" class="btn accent" disabled aria-label="Reveal votes">Reveal</button>
+          <button id="resetBtn" class="btn" disabled aria-label="Reset round">Reset</button>
+          <button id="endBtn" class="btn danger" disabled aria-label="End session">End</button>
+          <span id="hostHint" class="hint" aria-live="polite"></span>
+        </div>
+        <div class="round mono">Round <span id="roundLabel">1</span> <span id="revealStatus" class="tag">Voting</span></div>
+      </div>
+
+      <section id="deck" class="deck" aria-label="Voting deck">
+        <!-- Buttons injected by app.js -->
+      </section>
+
+      <section id="participants" class="participants" aria-label="Participants">
+        <h3 class="mono">Participants</h3>
+        <ul id="participantsList" class="list" role="list"></ul>
+      </section>
+
+      <section id="results" class="results" aria-label="Results" hidden>
+        <h3 class="mono">Results</h3>
+        <div id="votesGrid" class="grid" role="list"></div>
+        <div id="stats" class="stats">
+          <div><span class="mono">Average:</span> <span id="avgVal">-</span></div>
+          <div><span class="mono">Min:</span> <span id="minVal">-</span></div>
+          <div><span class="mono">Max:</span> <span id="maxVal">-</span></div>
+          <div><span class="mono">Spread:</span> <span id="spreadVal">-</span></div>
+        </div>
+      </section>
+
+      <div id="sessionMsg" class="msg" role="status" aria-live="polite"></div>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
