@@ -31,6 +31,7 @@ const ui = {
   sessionIdLabel: document.getElementById('sessionIdLabel'),
   shareUrl: document.getElementById('shareUrl'),
   copyShareBtn: document.getElementById('copyShareBtn'),
+  copyHostShareBtn: document.getElementById('copyHostShareBtn'),
 
   joinPanel: document.getElementById('joinPanel'),
   nameInput: document.getElementById('nameInput'),
@@ -248,7 +249,8 @@ function isValidName(name) {
 
 function computeShareAndHeader() {
   ui.sessionIdLabel.textContent = state.sessionId || '';
-  ui.shareUrl.value = shareLink(state.sessionId, state.isHost ? state.adminToken : null);
+  // Always display participant-safe link without admin token
+  ui.shareUrl.value = shareLink(state.sessionId, null);
 }
 
 async function createSession() {
@@ -390,7 +392,8 @@ function attachSessionListeners() {
     ui.revealBtn.disabled = !state.isHost || state.reveal;
     ui.resetBtn.disabled = !state.isHost || state.ended;
     ui.endBtn.disabled = !state.isHost || state.ended;
-    ui.hostHint.textContent = state.isHost ? 'You are host.' : 'Join link: participants can vote.';
+    ui.copyHostShareBtn.hidden = !state.isHost;
+    ui.hostHint.textContent = state.isHost ? 'You are host. Share participant link or copy host link if needed.' : 'You are participant.';
     setAppStateVisibility();
     renderDeck();
     computeShareAndHeader();
@@ -448,6 +451,14 @@ function parseSessionIdFromInput(val) {
 function wireEvents() {
   ui.copyShareBtn.addEventListener('click', async () => {
     try { await navigator.clipboard.writeText(ui.shareUrl.value); setMessage(ui.sessionMsg, 'Copied share URL.'); } catch {}
+  });
+  ui.copyHostShareBtn.addEventListener('click', async () => {
+    if (!state.sessionId || !state.adminToken) return;
+    try {
+      const hostUrl = shareLink(state.sessionId, state.adminToken);
+      await navigator.clipboard.writeText(hostUrl);
+      setMessage(ui.sessionMsg, 'Copied host link with admin token.');
+    } catch {}
   });
   ui.createSessionBtn.addEventListener('click', async () => { await createSession(); });
   ui.joinGoBtn.addEventListener('click', () => {
