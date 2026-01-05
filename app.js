@@ -67,11 +67,14 @@ const state = {
   sessionId: null,
   adminToken: null,
   isHost: false,
+  hostParticipantId: null,
   round: 1,
   reveal: false,
   ended: false,
   participantId: null,
   participantName: null,
+  currentVote: null,
+  myVoteRound: null,
   listeners: { session: null, participants: null, votes: null },
   participants: new Map(), // id -> {name}
   votes: new Map(), // participantId -> value for current round
@@ -158,6 +161,9 @@ function renderDeck() {
     btn.addEventListener('click', () => castVote(v));
     btn.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); castVote(v); } });
     btn.disabled = !state.sessionId || !state.participantId || state.reveal || state.ended;
+    if (state.currentVote === v && state.myVoteRound === state.round) {
+      btn.classList.add('selected');
+    }
     ui.deck.appendChild(btn);
   });
 }
@@ -171,6 +177,13 @@ function renderParticipants() {
     const name = state.participants.get(id)?.name || id;
     const voted = state.votes.has(id);
     const left = document.createElement('span'); left.textContent = name; left.className = 'mono';
+    if (state.hostParticipantId && id === state.hostParticipantId) {
+      const badge = document.createElement('span');
+      badge.className = 'tag';
+      badge.textContent = 'Host';
+      badge.style.marginLeft = '8px';
+      left.appendChild(badge);
+    }
     const right = document.createElement('span'); right.textContent = voted ? 'Voted' : 'Not yet'; right.className = 'status' + (voted ? ' voted' : '');
     li.appendChild(left); li.appendChild(right);
     list.appendChild(li);
@@ -294,6 +307,10 @@ async function joinSession(nameRaw) {
     await setDoc(pRef, { id: pid, name, joinedAt: serverTimestamp(), active: true });
     state.participantId = pid;
     state.participantName = name;
+    if (state.isHost && !state.hostParticipantId) {
+      const sRef = doc(state.db, 'sessions', state.sessionId);
+      try { await updateDoc(sRef, { hostParticipantId: pid }); } catch {}
+    }
     saveLocal();
     ui.joinPanel.hidden = true;
     renderDeck();
@@ -317,6 +334,9 @@ async function castVote(value) {
       round: state.round,
       ts: serverTimestamp(),
     });
+    state.currentVote = value;
+    state.myVoteRound = state.round;
+    renderDeck();
     setMessage(ui.sessionMsg, 'Vote recorded.');
   } catch (e) {
     console.error(e);
@@ -356,7 +376,13 @@ function attachSessionListeners() {
   state.listeners.session = onSnapshot(sRef, (snap) => {
     if (!snap.exists()) return;
     const data = snap.data();
+    state.hostParticipantId = data.hostParticipantId || null;
+    const prevRound = state.round;
     state.round = data.round || 1;
+    if (state.round !== prevRound) {
+      state.currentVote = null;
+      state.myVoteRound = null;
+    }
     state.reveal = !!data.reveal;
     state.ended = !!data.ended;
     // Host controls visibility
@@ -387,7 +413,12 @@ function attachVotesListener() {
   state.listeners.votes = onSnapshot(votesCol, (snap) => {
     state.votes.clear();
     snap.forEach(docu => { const d = docu.data(); state.votes.set(d.participantId, d.value); });
+    if (state.participantId && state.votes.has(state.participantId)) {
+      state.currentVote = state.votes.get(state.participantId);
+      state.myVoteRound = state.round;
+    }
     renderParticipants();
+    renderDeck();
     if (state.reveal) renderResults();
   }, (e) => console.error(e));
 }
